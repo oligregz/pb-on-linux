@@ -37,9 +37,16 @@ if systemctl list-unit-files 2>/dev/null | grep -q '^pb-bridge.service'; then
   if sudo_init; then
     sudo_do systemctl disable --now pb-bridge pb-iptables
     sudo_do rm -f /etc/systemd/system/pb-bridge.service /etc/systemd/system/pb-iptables.service
+    sudo_do rm -rf /usr/local/libexec/pb
     sudo_do systemctl daemon-reload
     sudo_do iptables -t nat -D OUTPUT -p tcp --dport 443 -m owner --uid-owner 0 -j RETURN
-    for ip in 103.88.232.101 201.77.235.23; do
+    ips=(103.88.232.101 201.77.235.23)
+    for h in patch-br.zepetto.com patch-br-1.zepetto.com; do
+      while read -r ip; do
+        [ -n "$ip" ] && ips+=("$ip")
+      done < <(getent ahostsv4 "$h" 2>/dev/null | awk '{print $1}' | sort -u)
+    done
+    for ip in $(printf '%s\n' "${ips[@]}" | sort -u); do
       sudo_do iptables -t nat -D OUTPUT -p tcp -d "$ip" --dport 443 -j REDIRECT --to-ports 8443
     done
   else

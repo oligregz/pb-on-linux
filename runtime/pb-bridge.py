@@ -7,18 +7,53 @@ Regra de iptables redireciona 443 dos hosts de patch para 8443.
 Modo 1 (TLS, primeiro byte 0x16): tunel bruto para o destino original.
 Modo 2 (HTTP): le o Host, abre TLS de verdade e devolve a resposta.
 """
-import asyncio, socket, ssl, struct, sys
+import asyncio, ipaddress, os, socket, ssl, struct, sys
 
 LISTEN = ("127.0.0.1", 8443)
+ALLOWED_HOSTS = frozenset({
+    "patch-br.zepetto.com",
+    "patch-br-1.zepetto.com",
+})
+ALLOWED_FALLBACK_IPS = frozenset({
+    "103.88.232.101",
+    "201.77.235.23",
+})
+ALLOWED_METHODS = frozenset({"GET", "HEAD", "POST"})
+MAX_HEAD_BYTES = 65536
+
 CTX = ssl.create_default_context()
-CTX.check_hostname = False
-CTX.verify_mode = ssl.CERT_NONE
+if os.environ.get("PB_BRIDGE_INSECURE_TLS") == "1":
+    CTX.check_hostname = False
+    CTX.verify_mode = ssl.CERT_NONE
 
 SO_ORIGINAL_DST = 80
 
 
 def log(*a):
     print(*a, flush=True)
+
+
+def allowed_ips():
+    ips = set(ALLOWED_FALLBACK_IPS)
+    for host in ALLOWED_HOSTS:
+        try:
+            for info in socket.getaddrinfo(host, 443, socket.AF_INET, socket.SOCK_STREAM):
+                ips.add(info[4][0])
+        except OSError:
+            pass
+    return ips
+
+
+def is_allowed_ip(ip):
+    if not ip:
+        return False
+    try:
+        addr = ipaddress.ip_address(ip)
+        if addr.is_loopback or addr.is_private or addr.is_link_local or addr.is_unspecified:
+            return False
+    except ValueError:
+        return False
+    return ip in allowed_ips()
 
 
 def original_dst(sock):
@@ -50,6 +85,10 @@ async def pump(src, dst):
 
 
 async def tunel(reader, writer, ip, first):
+    if not is_allowed_ip(ip):
+        log(f"BLOCKED TLS -> {ip}")
+        writer.close()
+        return
     log(f"TLS  -> {ip}")
     r2, w2 = await asyncio.open_connection(ip, 443)
     w2.write(first)
@@ -78,6 +117,10 @@ async def handle(reader, writer):
 
         head = first
         while b"\r\n\r\n" not in head:
+            if len(head) >= MAX_HEAD_BYTES:
+                log("BLOCKED: headers too large")
+                writer.close()
+                return
             chunk = await reader.read(4096)
             if not chunk:
                 writer.close()
@@ -85,7 +128,16 @@ async def handle(reader, writer):
             head += chunk
         head_part, rest = head.split(b"\r\n\r\n", 1)
         lines = head_part.split(b"\r\n")
-        method, uri, version = lines[0].decode("latin1").split(" ")
+        parts = lines[0].decode("latin1").split(" ")
+        if len(parts) != 3:
+            log("BLOCKED: malformed request line")
+            writer.close()
+            return
+        method, uri, version = parts
+        if method not in ALLOWED_METHODS:
+            log(f"BLOCKED method {method}")
+            writer.close()
+            return
 
         host = None
         hdrs = []
@@ -100,8 +152,14 @@ async def handle(reader, writer):
         hdrs.append(b"Connection: close")
 
         if not host:
-            host = ip
-        name = host.split(":")[0]
+            log("BLOCKED: missing Host header")
+            writer.close()
+            return
+        name = host.split(":")[0].lower()
+        if name not in ALLOWED_HOSTS:
+            log(f"BLOCKED host {name}")
+            writer.close()
+            return
         log(f"HTTP {method} {name}{uri}")
 
         r2, w2 = await asyncio.open_connection(name, 443, ssl=CTX, server_hostname=name)

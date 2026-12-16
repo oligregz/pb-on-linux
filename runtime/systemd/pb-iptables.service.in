@@ -6,8 +6,11 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=@@LOCAL@@/iptables-pb.sh
+ExecStart=@@SYS_LIBEXEC@@/iptables-pb.sh
 RemainAfterExit=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
 
 [Install]
 WantedBy=multi-user.target

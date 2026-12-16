@@ -17,6 +17,7 @@ RUNTIME="$BASE/runtime"
 TEMPLATES="$BASE/templates"
 
 LOCAL="$HOME/.local/share/pb"
+SYS_LIBEXEC="/usr/local/libexec/pb"
 PREFIX="${PB_PREFIX:-$HOME/.wine-pb}"
 WINE="$LOCAL/wine-tls/bin/wine"
 APPS="$HOME/.local/share/applications"
@@ -294,14 +295,18 @@ instalar_servicos() {
   fi
 
   local py; py=$(command -v python3)
-  sed -e "s|@@LOCAL@@|$LOCAL|g" -e "s|@@PYTHON@@|$py|g" \
-      "$RUNTIME/systemd/pb-bridge.service.in" > /tmp/pb-bridge.service
-  sed -e "s|@@LOCAL@@|$LOCAL|g" \
-      "$RUNTIME/systemd/pb-iptables.service.in" > /tmp/pb-iptables.service
+  local tmpdir; tmpdir=$(mktemp -d)
+  sed -e "s|@@SYS_LIBEXEC@@|$SYS_LIBEXEC|g" -e "s|@@PYTHON@@|$py|g" \
+      "$RUNTIME/systemd/pb-bridge.service.in" > "$tmpdir/pb-bridge.service"
+  sed -e "s|@@SYS_LIBEXEC@@|$SYS_LIBEXEC|g" \
+      "$RUNTIME/systemd/pb-iptables.service.in" > "$tmpdir/pb-iptables.service"
 
-  sudo_do install -m 0644 /tmp/pb-bridge.service /etc/systemd/system/pb-bridge.service
-  sudo_do install -m 0644 /tmp/pb-iptables.service /etc/systemd/system/pb-iptables.service
-  rm -f /tmp/pb-bridge.service /tmp/pb-iptables.service
+  sudo_do install -d -m 0755 -o root -g root "$SYS_LIBEXEC"
+  sudo_do install -m 0755 -o root -g root "$RUNTIME/pb-bridge.py"   "$SYS_LIBEXEC/pb-bridge.py"
+  sudo_do install -m 0755 -o root -g root "$RUNTIME/iptables-pb.sh" "$SYS_LIBEXEC/iptables-pb.sh"
+  sudo_do install -m 0644 -o root -g root "$tmpdir/pb-bridge.service" /etc/systemd/system/pb-bridge.service
+  sudo_do install -m 0644 -o root -g root "$tmpdir/pb-iptables.service" /etc/systemd/system/pb-iptables.service
+  rm -rf "$tmpdir"
   sudo_do systemctl daemon-reload
   sudo_do systemctl enable pb-bridge pb-iptables >>"$LOG" 2>&1
   sudo_do systemctl restart pb-bridge >>"$LOG" 2>&1
