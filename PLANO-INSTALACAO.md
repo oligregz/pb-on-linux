@@ -40,31 +40,36 @@ Documento de acompanhamento para controle de progresso e retomada após reinicia
 
 ### Onde paramos / Próximos passos
 
-- [ ] **Reiniciar o sistema** *(em andamento agora)*
-  - Necessário antes dos testes gráficos para carregar `glibc`, `mesa`, `vulkan-radeon`, `amd-ucode` e `linux-firmware` atualizados.
+- [x] **Reiniciar o sistema** — concluído.
 
-- [ ] **Decisão pendente — Qual instalador do jogo usar**
-  - **Opção A (recomendada, fluxo oficial do README):** baixar o **Full Client** (`PointBlank_SetupFull_*.exe` + os 16 volumes `*-XX.bin`) em `https://pointblank.zepetto.com/br/game/download`.
-  - **Opção B (teste alternativo):** usar o `/home/jat1/Downloads/ZLauncherSetup.exe` diretamente no prefixo `~/.wine-pb` depois que o Wine 9.0 corrigido estiver pronto.
+- [x] **Decisão — Qual instalador do jogo usar**
+  - Escolhida **Opção A (recomendada, fluxo oficial do README)**: Full Client (`PointBlank_SetupFull_*.exe` + os 16 volumes `*-XX.bin`) de `https://pointblank.zepetto.com/br/game/download`.
 
-- [ ] **Etapa 3 — Baixar e validar integridade do payload**
-  - [ ] Baixar WebView2 Runtime e DXVK 1.10.3 via `./scripts/preparar-payload.sh`.
-  - [ ] Validar SHA-256 do DXVK 1.10.3 contra a release oficial (`doitsujin/dxvk` `v1.10.3`) e assinatura PKCS#7/Authenticode do WebView2 e do instalador do jogo com `openssl`.
-  - [ ] Baixar `wine-9.0.tar.xz` + `wine-9.0.tar.xz.sign` + chave GPG oficial do WineHQ (`wine.asc`) em `$HOME/build-wine-9.0` e validar com `gpg --verify`.
+- [x] **Etapa 3 — Baixar e validar integridade do payload**
+  - [x] Baixado WebView2 Runtime (`payload/MicrosoftEdgeWebView2RuntimeInstallerX64.exe`, SHA-256 `aa0d34bc63ae42c4f6164c2ee6ecfdf573004a2d073234ef23394a8d8ada2577`) e validada assinatura Authenticode PKCS#7 (`Microsoft Corporation` / `Microsoft Code Signing PCA 2024` → `Microsoft Root Certificate Authority 2011`).
+  - [x] Baixado DXVK 1.10.3 (`dxvk-1.10.3.tar.gz`, SHA-256 `8d1a3c912761b450c879f98478ae64f6f6639e40ce6848170a0f6b8596fd53c6`), verificado call site exato em `d3d11.dll` (`0x2CAE1` = `e85ad3fdff`) e empacotado `payload/dxvk-1.10.3-x32.tar.xz`.
+  - [x] Baixado `wine-9.0.tar.xz` (SHA-256 `7cfd090a5395f5b76d95bb5defac8a312c8de4c070c1163b8b58da38330ca6ee`) + `.sign` e validada assinatura GPG com chave oficial do WineHQ (`Good signature from "Alexandre Julliard <julliard@winehq.org>"`, fingerprint `DA23 579A 74D4 AD9A F9D3 F945 CEFA C8EA AF17 519D`).
 
-- [ ] **Etapa 4 — Compilar o Wine 9.0 com os patches**
-  - [ ] Rodar `WORK="$HOME/build-wine-9.0" ./scripts/construir-wine.sh` (fora de `/tmp`).
-  - [ ] Verificar se o GCC 16.2.1 exige flags extras (ex.: `-Wno-incompatible-pointer-types`) e gerar `payload/wine-tls.tar.xz`.
+- [x] **Etapa 4 — Compilar o Wine 9.0 com os patches**
+  - [x] Código extraído em disco (fora de `/tmp`) e os 2 patches aplicados com sucesso (`dlls/ntdll/loader.c` e `dlls/gdi32/uniscribe/usp10.c`).
+  - [x] Compilado com sucesso em 30 min (`CFLAGS`/`CROSSCFLAGS` com `-std=gnu17` para GCC 16.2.1 + MinGW 16.2.0), testado `wine-9.0` e empacotado em `payload/wine-tls.tar.xz` (61 MB).
+  - [x] Arquivos temporários de build removidos para liberar espaço em disco.
 
-- [ ] **Etapa 5 — Instalar o Point Blank e validar configuração**
-  - [ ] Executar `./instalar.sh` (Opção A) ou fluxo adaptado com `ZLauncherSetup.exe` (Opção B), instalando o jogo em ex. `~/Games/PointBlank`.
-  - [ ] Confirmar patch do `d3d11.dll` (`e8fb7a2200`), fontes + `fontconfig`, serviço em `/usr/local/libexec/pb/` e regras `iptables`.
+- [x] **Etapa 5 — Instalar o Point Blank e validar configuração**
+  - [x] Corrigida incompatibilidade do `mingw-w64-binutils 2.47` (seção `.idata` somente-leitura nos PE do Wine 9.0 + `strip --strip-debug` para remover seções `.debug_*` não mapeadas) e reempacotado `payload/wine-tls.tar.xz`.
+  - [x] Wine 9.0 instalado em `~/.local/share/pb/wine-tls`, prefixo `~/.wine-pb` criado em modo Windows 10 com `winemenubuilder.exe` desabilitado (evita atalhos duplicados apontando para o Wine do sistema).
+  - [x] WebView2 v126.0.2592.81 Standalone X64 baixado do CDN oficial da Microsoft (SHA-256 `3778ab69...`), extraído e registrado em `~/.wine-pb` (contornando crash `0x80000003` do WebView2 v159 no Wine 9.0).
+  - [x] Wine Mono 9.0.0 instalado permanentemente em `~/.local/share/pb/wine-tls/share/wine/mono/wine-mono-9.0.0` (com link em `~/.wine-pb/drive_c/windows/mono/mono-2.0`); `ZLauncher.exe` concluiu o download completo (~15 GB) em `~/Games/PointBlank/Z-Launcher(BR)/PointBlank BR` usando `MONO_THREADS_SUSPEND=coop`.
+  - [x] Link `C:\PointBlank` criado, fontes copiadas + `fontconfig` configurado (`fc-match "Arial Bold"` → `Arial Negrito.ttf`).
+  - [x] DXVK 1.10.3 (32-bit: `d3d9`, `d3d10`, `d3d10_1`, `d3d10core`, `d3d11`, `dxgi`) + `DllOverrides` (`d3d11,dxgi,d3d10core,d3d9=n,b` — o `d3d9` do DXVK corrige o `ACCESS_VIOLATION` do `CB.cbm` na `d3d9.dll` builtin do Wine) + patch `patch-dxvk-null-cmdlist.py` aplicados e verificados (assinatura `e8fb7a2200`).
+  - [x] `EnvSet/env_settings.ini` gravado (`DXVersion = 11`, `1920x1080`).
+  - [x] `runtime/pb-run.sh` atualizado para suportar `ZLauncher.exe` (HTTPS nativo, sem `sudo`/`iptables`), `DXVK_LOG_LEVEL=none`, rotação de log e instalado em `~/.local/share/pb/pb-run.sh` + atalho único no menu/área de trabalho.
 
-- [ ] **Etapa 6 — Teste funcional e validação pós-instalação**
-  - [ ] Validar ponte escutando apenas em loopback (`ss -ltnp | grep 8443`) e regras NAT restritas aos IPs do patch server (`sudo iptables -t nat -L OUTPUT -n -v`).
-  - [ ] Executar `~/.local/share/pb/pb-run.sh` e testar:
-    - [ ] Abertura do launcher (WebView2) e download do patch (~427 MB) via ponte TLS verificada.
-    - [ ] Login / XignCode3.
-    - [ ] Renderização de texto legível (patch `ScriptTextOut`).
-    - [ ] Estabilidade 3D em DX11 sem crash em `d3d11.dll` / TLS.
-    - [ ] Comportamento em Wayland/XWayland (tela cheia vs. borderless/janela).
+- [x] **Etapa 6 — Teste funcional do jogo**
+  - [x] Jogo rodando funcionalmente no CachyOS (Wayland/XWayland + AMD Ryzen 7 5700U Vega 8 + DXVK 1.10.3 + Wine 9.0 corrigido).
+  - [x] **Ponto de restauração criado** antes dos ajustes de performance:
+    - Backup local (17 MB): `~/.local/share/pb/backups/20261216-working/` (com script `~/.local/share/pb/backups/20261216-working/restaurar.sh`).
+    - Tag Git: `ponto-restauracao-working`.
+
+- [ ] **Etapa 7 — Ajustes de performance (GPU Vega 8 em 99% contínuo em 1080p)**
+  - [ ] Testar `dxvk.conf` (`dxgi.maxFrameLatency = 1`, `d3d11.relaxedBarriers = True`, limite de FPS) + ajustes de textura/resolução (e opcionalmente `gamescope` com FSR).

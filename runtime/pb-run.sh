@@ -30,23 +30,40 @@ GAME="${PB_GAME_DIR:-}"
 if [ -z "$GAME" ]; then
   GAME=$(readlink -f "$PREFIX/drive_c/PointBlank" 2>/dev/null)
 fi
-[ -n "$GAME" ] && [ -f "$GAME/PBLauncher.exe" ] || fatal \
-  "Jogo nao encontrado. Ajuste PB_GAME_DIR ou rode o instalador."
+
+LAUNCHER=""
+LAUNCHER_DIR=""
+USE_BRIDGE=0
+if [ -n "$GAME" ] && [ -f "$GAME/PBLauncher.exe" ]; then
+  LAUNCHER='C:\PointBlank\PBLauncher.exe'
+  LAUNCHER_DIR="$GAME"
+  USE_BRIDGE=1
+elif [ -n "$GAME" ] && [ -f "$(dirname "$GAME")/ZLauncher.exe" ]; then
+  LAUNCHER_DIR="$(dirname "$GAME")"
+  LAUNCHER="$LAUNCHER_DIR/ZLauncher.exe"
+elif [ -f "$HOME/Games/PointBlank/Z-Launcher(BR)/ZLauncher.exe" ]; then
+  LAUNCHER_DIR="$HOME/Games/PointBlank/Z-Launcher(BR)"
+  LAUNCHER="$LAUNCHER_DIR/ZLauncher.exe"
+else
+  fatal "Jogo nao encontrado. Ajuste PB_GAME_DIR ou rode o instalador."
+fi
 
 export WINEPREFIX="$PREFIX"
-export WINEDEBUG=-all
+export WINEDEBUG="${PB_WINEDEBUG:--all}"
+export DXVK_LOG_LEVEL="${PB_DXVK_LOG:-none}"
 export PULSE_LATENCY_MSEC=60
+export MONO_THREADS_SUSPEND=coop
 
 if [ "${PB_BACKEND:-dxvk}" = "wined3d" ]; then
   unset WINEDLLOVERRIDES
 else
-  export WINEDLLOVERRIDES="d3d11,dxgi,d3d10core=n,b"
+  export WINEDLLOVERRIDES="d3d11,dxgi,d3d10core,d3d9=n,b"
 fi
 
-# ---- ponte HTTP->HTTPS (patch server) -------------------------------------
+# ---- ponte HTTP->HTTPS (necessaria apenas no PBLauncher legado) -----------
 bridge_up() { ss -ltn 2>/dev/null | grep -q ":$BRIDGE_PORT "; }
 
-if ! bridge_up; then
+if [ "$USE_BRIDGE" -eq 1 ] && ! bridge_up; then
   if systemctl is-enabled --quiet pb-bridge 2>/dev/null; then
     # tenta subir sem senha; se precisar, pede pelo PolicyKit (janela grafica)
     systemctl start pb-iptables pb-bridge 2>/dev/null || \
@@ -68,10 +85,11 @@ if ! bridge_up; then
 Veja: journalctl -u pb-bridge -n 50"
 fi
 
-cd "$GAME" || fatal "Nao consegui entrar em $GAME"
+cd "$LAUNCHER_DIR" || fatal "Nao consegui entrar em $LAUNCHER_DIR"
+[ -s "$LOG" ] && cp -f "$LOG" "$LOG.prev" 2>/dev/null || true
 : > "$LOG"
 {
-  echo "== $(date '+%F %T') backend=${PB_BACKEND:-dxvk} wine=$("$WINE" --version 2>/dev/null)"
+  echo "== $(date '+%F %T') backend=${PB_BACKEND:-dxvk} launcher=$LAUNCHER wine=$("$WINE" --version 2>/dev/null)"
 } >>"$LOG"
 
-exec "$WINE" 'C:\PointBlank\PBLauncher.exe' >>"$LOG" 2>&1
+exec "$WINE" "$LAUNCHER" >>"$LOG" 2>&1
