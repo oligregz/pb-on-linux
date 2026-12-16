@@ -78,3 +78,10 @@ Documento de acompanhamento para controle de progresso e retomada após reinicia
     - `templates/dxvk.conf` / `PointBlank BR/dxvk.conf`: `dxgi.syncInterval = 0`, `dxgi.maxFrameLatency = 2`, `dxgi.maxFrameRate = 0`, `d3d11.relaxedBarriers = True`, `d3d11.constantBufferRangeCheck = False`.
     - `EnvSet/env_settings.ini`: `DXVersion = 11`, `1024×576`, textura/sombras/efeitos mínimos, sem fumaça/traço de bala, `FPSVal = 120`, `VSync = False`.
     - Atalho do menu/área de trabalho (`point-blank.desktop`) já aponta diretamente para `~/.local/share/pb/pb-run.sh`.
+
+- [x] **Etapa 8 — Pré-validação de ambiente e monitoramento de updates do anti-cheat**
+  - [x] Criado `runtime/pb-preflight.sh` (instalado em `~/.local/share/pb/pb-preflight.sh`) e integrado ao `runtime/pb-run.sh` / `instalar.sh`.
+  - [x] Valida antes de abrir: Wine 9.0 corrigido, Wine Mono 9.0.0, integridade do prefixo (`kernelbase.dll`), DXVK `d3d9.dll` + patch `d3d11.dll` (`e8fb7a2200`), ausência de ferramentas de debug (`gdb`, `strace`, `wireshark`, etc.) e `LD_PRELOAD`/`MANGOHUD`.
+  - [x] Baseline SHA-256 inicial gerada em `~/.local/share/pb/anticheat-baseline.sha256` (33 arquivos: `CHEAT_BLOCKER/*`, `XIGNCODE/*`, `PointBlank.exe`).
+  - [x] Watcher leve em background enquanto o Z-Launcher está aberto: alerta imediatamente (Zenity + notificação) se o `UPDATE` modificar ou adicionar arquivos no anti-cheat **antes** de clicar em `START`, encerrando automaticamente quando `PointBlank.exe` sobe.
+

@@ -282,9 +282,10 @@ instalar_dxvk() {
 # ----------------------------------------------------- 7. ponte + servicos
 instalar_runtime() {
   passo "Instalando scripts de execução em $LOCAL"
-  install -m 0755 "$RUNTIME/pb-bridge.py"   "$LOCAL/pb-bridge.py"
-  install -m 0755 "$RUNTIME/iptables-pb.sh" "$LOCAL/iptables-pb.sh"
-  install -m 0755 "$RUNTIME/pb-run.sh"      "$LOCAL/pb-run.sh"
+  install -m 0755 "$RUNTIME/pb-bridge.py"    "$LOCAL/pb-bridge.py"
+  install -m 0755 "$RUNTIME/iptables-pb.sh"  "$LOCAL/iptables-pb.sh"
+  install -m 0755 "$RUNTIME/pb-preflight.sh" "$LOCAL/pb-preflight.sh"
+  install -m 0755 "$RUNTIME/pb-run.sh"       "$LOCAL/pb-run.sh"
 }
 
 instalar_servicos() {

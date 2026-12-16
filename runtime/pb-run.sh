@@ -55,6 +55,13 @@ export DXVK_LOG_LEVEL="${PB_DXVK_LOG:-none}"
 export PULSE_LATENCY_MSEC=60
 export MONO_THREADS_SUSPEND=coop
 
+# ---- pre-validacao de ambiente + monitoramento de updates do anti-cheat ---
+if [ "${PB_SKIP_PREFLIGHT:-0}" != "1" ] && [ -x "$LOCAL/pb-preflight.sh" ]; then
+  PB_GAME_DIR="$GAME" "$LOCAL/pb-preflight.sh" check || exit $?
+  # Monitora updates feitos pelo Z-Launcher (antes de clicar em START) e encerra ao abrir o jogo
+  PB_GAME_DIR="$GAME" "$LOCAL/pb-preflight.sh" watch "$$" </dev/null >/dev/null 2>&1 &
+fi
+
 if [ "${PB_BACKEND:-dxvk}" = "wined3d" ]; then
   unset WINEDLLOVERRIDES
 else
