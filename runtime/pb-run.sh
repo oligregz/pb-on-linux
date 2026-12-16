@@ -51,6 +51,7 @@ fi
 export WINEPREFIX="$PREFIX"
 export WINEDEBUG="${PB_WINEDEBUG:--all}"
 export DXVK_LOG_LEVEL="${PB_DXVK_LOG:-none}"
+[ -n "$GAME" ] && [ -f "$GAME/dxvk.conf" ] && export DXVK_CONFIG_FILE="$GAME/dxvk.conf"
 export PULSE_LATENCY_MSEC=60
 export MONO_THREADS_SUSPEND=coop
 
@@ -89,7 +90,15 @@ cd "$LAUNCHER_DIR" || fatal "Nao consegui entrar em $LAUNCHER_DIR"
 [ -s "$LOG" ] && cp -f "$LOG" "$LOG.prev" 2>/dev/null || true
 : > "$LOG"
 {
-  echo "== $(date '+%F %T') backend=${PB_BACKEND:-dxvk} launcher=$LAUNCHER wine=$("$WINE" --version 2>/dev/null)"
+  echo "== $(date '+%F %T') backend=${PB_BACKEND:-dxvk} gamescope=${PB_GAMESCOPE:-1} res=${PB_GS_W:-1024}x${PB_GS_H:-576} scaler=${PB_GS_SCALER:-fit} launcher=$LAUNCHER wine=$("$WINE" --version 2>/dev/null)"
 } >>"$LOG"
+
+if [ "${PB_GAMESCOPE:-1}" = "1" ] && command -v gamescope >/dev/null; then
+  exec gamescope -w "${PB_GS_W:-1024}" -h "${PB_GS_H:-576}" \
+    -W "${PB_GS_OW:-1920}" -H "${PB_GS_OH:-1080}" \
+    -S "${PB_GS_SCALER:-fit}" -F "${PB_GS_FILTER:-linear}" \
+    --immediate-flips -f -- \
+    "$WINE" "$LAUNCHER" >>"$LOG" 2>&1
+fi
 
 exec "$WINE" "$LAUNCHER" >>"$LOG" 2>&1
