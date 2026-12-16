@@ -71,5 +71,10 @@ Documento de acompanhamento para controle de progresso e retomada após reinicia
     - Backup local (17 MB): `~/.local/share/pb/backups/20261216-working/` (com script `~/.local/share/pb/backups/20261216-working/restaurar.sh`).
     - Tag Git: `ponto-restauracao-working`.
 
-- [ ] **Etapa 7 — Ajustes de performance (GPU Vega 8 em 99% contínuo em 1080p)**
-  - [ ] Testar `dxvk.conf` (`dxgi.maxFrameLatency = 1`, `d3d11.relaxedBarriers = True`, limite de FPS) + ajustes de textura/resolução (e opcionalmente `gamescope` com FSR).
+- [x] **Etapa 7 — Ajustes de performance (GPU Vega 8 em 99% contínuo em 1080p)**
+  - [x] Testadas **Opção B** (`1024×768` 4:3 esticada, salva na branch `perf/1024x768-stretched`) e **Opção A** (`1024×576` 16:9 via `gamescope -S fit -F linear --immediate-flips -f`, salva na branch `perf/1024x576-16x9`).
+  - [x] **Opção A escolhida e integrada na `main`**:
+    - `runtime/pb-run.sh` / `~/.local/share/pb/pb-run.sh`: `gamescope` ativo por padrão em `1024×576 → 1920×1080` (`-S fit -F linear --immediate-flips -f`).
+    - `templates/dxvk.conf` / `PointBlank BR/dxvk.conf`: `dxgi.syncInterval = 0`, `dxgi.maxFrameLatency = 2`, `dxgi.maxFrameRate = 0`, `d3d11.relaxedBarriers = True`, `d3d11.constantBufferRangeCheck = False`.
+    - `EnvSet/env_settings.ini`: `DXVersion = 11`, `1024×576`, textura/sombras/efeitos mínimos, sem fumaça/traço de bala, `FPSVal = 120`, `VSync = False`.
+    - Atalho do menu/área de trabalho (`point-blank.desktop`) já aponta diretamente para `~/.local/share/pb/pb-run.sh`.
