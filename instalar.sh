@@ -286,6 +286,7 @@ instalar_runtime() {
   install -m 0755 "$RUNTIME/iptables-pb.sh"  "$LOCAL/iptables-pb.sh"
   install -m 0755 "$RUNTIME/pb-preflight.sh" "$LOCAL/pb-preflight.sh"
   install -m 0755 "$RUNTIME/pb-run.sh"       "$LOCAL/pb-run.sh"
+  [ -f "$TEMPLATES/dxvk.conf" ] && install -m 0644 "$TEMPLATES/dxvk.conf" "$LOCAL/dxvk.conf"
 }
 
 instalar_servicos() {

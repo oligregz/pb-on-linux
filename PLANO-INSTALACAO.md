@@ -79,9 +79,13 @@ Documento de acompanhamento para controle de progresso e retomada após reinicia
     - `EnvSet/env_settings.ini`: `DXVersion = 11`, `1024×576`, textura/sombras/efeitos mínimos, sem fumaça/traço de bala, `FPSVal = 120`, `VSync = False`.
     - Atalho do menu/área de trabalho (`point-blank.desktop`) já aponta diretamente para `~/.local/share/pb/pb-run.sh`.
 
-- [x] **Etapa 8 — Pré-validação de ambiente e monitoramento de updates do anti-cheat**
+- [x] **Etapa 8 — Camada automatizada de pré-validação, auto-reparo e auditoria pós-update**
   - [x] Criado `runtime/pb-preflight.sh` (instalado em `~/.local/share/pb/pb-preflight.sh`) e integrado ao `runtime/pb-run.sh` / `instalar.sh`.
-  - [x] Valida antes de abrir: Wine 9.0 corrigido, Wine Mono 9.0.0, integridade do prefixo (`kernelbase.dll`), DXVK `d3d9.dll` + patch `d3d11.dll` (`e8fb7a2200`), ausência de ferramentas de debug (`gdb`, `strace`, `wireshark`, etc.) e `LD_PRELOAD`/`MANGOHUD`.
+  - [x] Valida antes de abrir (com **auto-reparo em 1 clique** via Zenity): Wine 9.0 corrigido, Wine Mono 9.0.0, integridade do prefixo (`kernelbase.dll`), DXVK `d3d9.dll` + patch `d3d11.dll` (`e8fb7a2200`), `dxvk.conf`, `DXVersion = 11`, atalhos duplicados, ausência de ferramentas de debug (`gdb`, `strace`, `wireshark`, etc.) e `LD_PRELOAD`/`MANGOHUD`.
   - [x] Baseline SHA-256 inicial gerada em `~/.local/share/pb/anticheat-baseline.sha256` (33 arquivos: `CHEAT_BLOCKER/*`, `XIGNCODE/*`, `PointBlank.exe`).
-  - [x] Watcher leve em background enquanto o Z-Launcher está aberto: alerta imediatamente (Zenity + notificação) se o `UPDATE` modificar ou adicionar arquivos no anti-cheat **antes** de clicar em `START`, encerrando automaticamente quando `PointBlank.exe` sobe.
+  - [x] Monitor pós-`UPDATE` + **auditoria automática de sessão** (sem comandos manuais no terminal):
+    - Detecta mudanças no anti-cheat (tanto via `UPDATE` do Z-Launcher quanto auto-update do próprio `CB.exe`), grava `pending-update.state` e alerta antes de clicar em `START`.
+    - Quando há update pendente, aguarda o encerramento de `PointBlank.exe` e audita 4 critérios (`CB.pass` renovado, duração >= 120s, zero `CrashTrace`/`crashdata*.dmp`, zero exceção fatal no log).
+    - Se aprovado, oferece aprovação da nova baseline em **1 clique** via Zenity; se reprovado, mantém a baseline antiga e alerta para não usar conta principal.
+  - [x] Validado por 5 testes automatizados (check limpo, alteração simulada no `CB.cbm`, reprovação por sessão curta/CB.pass antigo, aprovação + atualização automática de baseline e reprovação por `CrashTrace.log`).
 
